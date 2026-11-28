@@ -1,7 +1,6 @@
-# Janela de chuva
+# Prévias de jogos de bem-estar (VitalSense)
 
-Prévia de jogo de bem-estar para celular (VitalSense).
+- Janela de chuva: https://quantumdaluz-dotcom.github.io/janela-de-chuva-3.-/
+- Deixe fluir no lago: https://quantumdaluz-dotcom.github.io/janela-de-chuva-3.-/lago/
 
-Abra no celular: https://quantumdaluz-dotcom.github.io/janela-de-chuva-3.-/
-
-Modo de calibração dos sensores: acrescente `?calibrar` ao endereço.
+Modo de calibração dos sensores da janela: acrescente `?calibrar` ao endereço.
