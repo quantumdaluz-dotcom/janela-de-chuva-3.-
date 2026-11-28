@@ -323,7 +323,7 @@ void main(){vec4 g=texture2D(uGotas,v);float a=g.a;vec2 n=vec2(0.);float h=0.;if
  vec3 gota=texture2D(uFundo,m(v-n*vec2(.15,.09)*(.6+h)),0.).rgb;float bd=smoothstep(.5,1.,length(n));gota=gota*(1.25-.42*bd)+.03+bd*.025;
  vec3 N=normalize(vec3(n,max(h,.15)*1.3));float esp=pow(max(dot(N,normalize(vec3(-.35,-.55,1.))),0.),90.)*.9+pow(max(dot(N,normalize(vec3(.3,.2,1.))),0.),240.)*.35;
  vec3 claro=nit;
- vec2 o=vec2(.012,.006);vec3 bor=(texture2D(uFundo,b,4.5).rgb+texture2D(uFundo,b+o,4.5).rgb+texture2D(uFundo,b-o,4.5).rgb+texture2D(uFundo,b+vec2(-o.x,o.y),4.5).rgb)*.25;
+ vec3 bor=texture2D(uFundo,b,5.).rgb*.2;for(int i=0;i<8;i++){float an=float(i)*.785398+.39;float rr=i<4?.009:.017;bor+=texture2D(uFundo,b+vec2(cos(an),sin(an))*rr*vec2(1.,.6),4.6).rgb*.1;}
  vec3 borG=texture2D(uFundo,m(v-n*vec2(.05,.03)),3.5).rgb;bor=mix(bor,borG*1.05,a*.5);
  vec3 neb=bor*.62+vec3(.13,.145,.17)+bor*bor*.35+sop*vec3(.06,.065,.07);
  neb+=(hash(floor(v*uRes*.5))-.5)*.025;
@@ -384,14 +384,21 @@ function sacudir(f){for(const g of gotas){if(g.dentro)continue;if(g.r>2&&Math.ra
 const mic={an:null,piso:.01,acima:0,abaixo:0,on:false,nivel:0,st:null};
 async function ligarMic(){if(mic.an)return;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!A.ctx){sens.micNegado=true;atualizarSensores();return;}
   try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    const an=A.ctx.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.3;A.ctx.createMediaStreamSource(st).connect(an);const mudo=A.ctx.createGain();mudo.gain.value=0;an.connect(mudo).connect(A.ctx.destination);A.ctx.resume().catch(()=>{});mic.an=an;mic.st=st;mic.td=new Float32Array(an.fftSize);mic.fq=new Uint8Array(an.frequencyBinCount);sens.mic=true;sens.micNegado=false;
+    mic.st=st;montarMic();sens.mic=true;sens.micNegado=false;
     guia('Sopre devagar perto da parte de baixo do celular, como quem embaça um vidro.',6000);$('dica').textContent='Sopre na tela · Arraste para limpar · Incline o celular';}
   catch(e){sens.micNegado=true;}atualizarSensores();}
+function montarMic(){if(!mic.st)return;try{if(mic.fonte)mic.fonte.disconnect();}catch(e){}
+  const an=A.ctx.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.3;mic.fonte=A.ctx.createMediaStreamSource(mic.st);mic.fonte.connect(an);
+  const mudo=A.ctx.createGain();mudo.gain.value=0;an.connect(mudo).connect(A.ctx.destination);A.ctx.resume().catch(()=>{});
+  mic.an=an;mic.td=new Float32Array(an.fftSize);mic.fq=new Uint8Array(an.frequencyBinCount);mic.zeros=0;mic.reparos=(mic.reparos||0);}
+function repararMic(){if(!mic.st||!mic.reparar)return;mic.reparar=false;mic.reparos++;const tr=mic.st.getAudioTracks()[0];if(tr&&tr.readyState==='ended'){mic.an=null;ligarMicDeNovo();return;}
+  A.ctx.resume().catch(()=>{});montarMic();}
+function ligarMicDeNovo(){mic.st=null;navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(st=>{mic.st=st;montarMic();}).catch(()=>{});}
 function desligarMic(){if(mic.st)mic.st.getTracks().forEach(t=>t.stop());mic.an=null;mic.st=null;mic.on=false;sens.mic=false;sens.micNegado=true;$('dica').textContent='Segure o dedo e solte o ar · Arraste para limpar';atualizarSensores();}
 function lerMic(dt){if(!mic.an)return false;mic.an.getFloatTimeDomainData(mic.td);let s=0;for(let i=0;i<mic.td.length;i++)s+=mic.td[i]*mic.td[i];const rms=Math.sqrt(s/mic.td.length);
   mic.an.getByteFrequencyData(mic.fq);const bin=A.ctx.sampleRate/mic.an.fftSize,cb=Math.max(2,Math.round(700/bin)),ca=Math.round(4000/bin);let lb=0,la=0;for(let i=1;i<cb;i++)lb+=mic.fq[i];for(let i=cb;i<ca;i++)la+=mic.fq[i];lb/=cb-1;la/=Math.max(1,ca-cb);
   if(!mic.on)mic.piso+=(rms-mic.piso)*(rms<mic.piso?.2:.004);const lim=Math.max(.02,mic.piso*4),sopra=rms>lim&&lb>=la*.8&&lb>55;
-  mic.rms=rms;mic.lim=lim;mic.lb=lb;mic.la=la;
+  mic.rms=rms;mic.lim=lim;mic.lb=lb;mic.la=la;if(rms===0){mic.zeros+=dt;if(mic.zeros>1.2)mic.reparar=true;}else mic.zeros=0;
   if(sopra){mic.acima+=dt;mic.abaixo=0;}else{mic.abaixo+=dt;mic.acima=0;}if(!mic.on&&mic.acima>.08)mic.on=true;if(mic.on&&mic.abaixo>.3)mic.on=false;mic.nivel=Math.min(1,rms/(lim*3));return mic.on;}
 let trava=null;async function manterTela(){try{if('wakeLock' in navigator&&!document.hidden&&!trava){trava=await navigator.wakeLock.request('screen');sens.tela=true;trava.addEventListener('release',()=>{trava=null;sens.tela=false;atualizarSensores();});}}catch(e){sens.tela=false;}atualizarSensores();}
 function atualizarSensores(){const ul=$('listaSens');if(!ul)return;ul.textContent='';const esperou=sens.pedido&&performance.now()-sens.pedido>1500;
@@ -425,7 +432,7 @@ let usouLimpar=false,usouSoprar=false;function dicaVista(){if(usouLimpar&&usouSo
 let toque=null,sopro=null,limpo=0;const META=3.6;
 function pt(e){if(!previa)return [e.clientX,e.clientY];const r=app.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];}
 const extras=new Map();
-palco.addEventListener('pointerdown',e=>{if(!comecou)return;if(toque){const [x,y]=pt(e);extras.set(e.pointerId,{x,y});try{palco.setPointerCapture(e.pointerId);}catch(_){}return;}iniciarSom();const [x,y]=pt(e);toque={id:e.pointerId,x,y,x0:x,y0:y,t:performance.now(),modo:'talvez'};try{palco.setPointerCapture(e.pointerId);}catch(_){}});
+palco.addEventListener('pointerdown',e=>{if(!comecou)return;if(mic.reparar)repararMic();if(toque){const [x,y]=pt(e);extras.set(e.pointerId,{x,y});try{palco.setPointerCapture(e.pointerId);}catch(_){}return;}iniciarSom();const [x,y]=pt(e);toque={id:e.pointerId,x,y,x0:x,y0:y,t:performance.now(),modo:'talvez'};try{palco.setPointerCapture(e.pointerId);}catch(_){}});
 palco.addEventListener('pointermove',e=>{const ex=extras.get(e.pointerId);if(ex){const [x,y]=pt(e);limpar(ex.x,ex.y,x,y);ex.x=x;ex.y=y;return;}if(!toque||e.pointerId!==toque.id)return;const [x,y]=pt(e);
   if(toque.modo==='talvez'&&Math.hypot(x-toque.x0,y-toque.y0)>10){toque.modo='limpar';toque.x=toque.x0;toque.y=toque.y0;}
   else if(toque.modo==='soprar'&&sopro&&sopro.t<1&&Math.hypot(x-toque.x0,y-toque.y0)>18){sopro=null;somSopro(false);$('anel').classList.remove('on');$('guia').classList.remove('on');toque.modo='limpar';toque.x=toque.x0;toque.y=toque.y0;}
@@ -493,7 +500,7 @@ function quadro(now){raf=requestAnimationFrame(quadro);const t=(now-t0)/1000,dt=
   const rv=retVista();gl.uniform4f(U.uMapa,rv[0],rv[1],rv[2],rv[3]);gl.uniform2f(U.uRes,glc.width,glc.height);gl.uniform1f(U.uT,t);gl.uniform1f(U.uRel,relampago);gl.drawArrays(gl.TRIANGLES,0,6);
   vs.ms=performance.now()-s0;vs.quadros++;
   if(calibrar&&vs.quadros%10===0){const f=x=>(x==null?'-':(+x).toFixed(3));$('calib').textContent=
-    'MICROFONE '+(sens.mic?'ativo':'off')+'  sopro:'+(mic.on?'SIM':'não')+'\n rms '+f(mic.rms)+'  limite '+f(mic.lim)+'  piso '+f(mic.piso)+'\n grave '+f(mic.lb)+'  agudo '+f(mic.la)+
+    'versão 4 · áudio '+(A.ctx?A.ctx.state:'-')+' '+(A.ctx?A.ctx.sampleRate:'')+'\n'+'MICROFONE '+(sens.mic?'ativo':'off')+'  sopro:'+(mic.on?'SIM':'não')+'  faixa '+(mic.st&&mic.st.getAudioTracks()[0]?(mic.st.getAudioTracks()[0].readyState+(mic.st.getAudioTracks()[0].muted?' mudo':'')):'-')+'  reparos '+(mic.reparos||0)+'\n rms '+f(mic.rms)+'  limite '+f(mic.lim)+'  piso '+f(mic.piso)+'\n grave '+f(mic.lb)+'  agudo '+f(mic.la)+
     '\nINCLINAÇÃO '+(sens.ori?'ativa':'off')+'  g '+f(sens.g.x)+', '+f(sens.g.y)+'\n vista yaw '+f(vista.yaw)+'  pitch '+f(vista.pitch)+
     '\nMOVIMENTO '+(sens.mot?'ativo':'off')+'  aceleração '+f(sens.ultMag)+' (sacudir > 12.5)\nquadro '+vs.ms.toFixed(1)+' ms';}}
 addEventListener('resize',redimensionar);
