@@ -360,7 +360,7 @@ function escreverFantasma(i,x,y){fanFrase=i;fanUp=true;const w=fc.width,h=fc.hei
 /* ---------- WebGL ---------- */
 const gl=glc.getContext('webgl',{antialias:false,alpha:false,premultipliedAlpha:false});
 const VS='attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
-const FSH=`precision mediump float;varying vec2 v;uniform sampler2D uFundo,uGotas,uNevoa,uSopro,uFan;uniform vec4 uMapa;uniform vec2 uRes;uniform float uT,uRel;
+const FSH=`precision mediump float;varying vec2 v;uniform sampler2D uFundo,uGotas,uNevoa,uSopro,uFan,uBorrado;uniform vec4 uMapa;uniform vec2 uRes;uniform float uT,uRel;
 vec2 m(vec2 q){return uMapa.xy+q*uMapa.zw;}
 float hash(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
 void main(){vec4 g=texture2D(uGotas,v);float a=g.a;vec2 n=vec2(0.);float h=0.;if(a>.02){n=(g.rg/a-.5)*2.;h=g.b/a;}
@@ -370,8 +370,8 @@ void main(){vec4 g=texture2D(uGotas,v);float a=g.a;vec2 n=vec2(0.);float h=0.;if
  vec3 gota=texture2D(uFundo,m(v-n*vec2(.15,.09)*(.6+h)),0.).rgb;float bd=smoothstep(.55,1.,length(n));gota=mix(gota*1.3,texture2D(uFundo,m(v-n*vec2(.03,.02)),1.5).rgb*1.1,.35);gota=gota*(1.-.3*bd)+.045+bd*.04;
  vec3 N=normalize(vec3(n,max(h,.15)*1.3));float esp=pow(max(dot(N,normalize(vec3(-.35,-.55,1.))),0.),90.)*.9+pow(max(dot(N,normalize(vec3(.3,.2,1.))),0.),240.)*.35;
  vec3 claro=nit;
- vec3 bor=texture2D(uFundo,b,5.).rgb*.2;for(int i=0;i<8;i++){float an=float(i)*.785398+.39;float rr=i<4?.009:.017;bor+=texture2D(uFundo,b+vec2(cos(an),sin(an))*rr*vec2(1.,.6),4.6).rgb*.1;}
- vec3 borG=texture2D(uFundo,m(v-n*vec2(.05,.03)),3.5).rgb;bor=mix(bor,borG*1.05,a*.5);
+ vec3 bor=texture2D(uBorrado,b).rgb*.4;for(int i=0;i<6;i++){float an=float(i)*1.0472;bor+=texture2D(uBorrado,b+vec2(cos(an),sin(an))*vec2(.012,.008)).rgb*.1;}
+ vec3 borG=texture2D(uBorrado,m(v-n*vec2(.05,.03))).rgb;bor=mix(bor,borG*1.05,a*.5);
  vec3 neb=bor*.62+vec3(.13,.145,.17)+bor*bor*.35+sop*vec3(.06,.065,.07);
  neb+=(hash(floor(v*uRes*.5))-.5)*.025;
  vec3 c=mix(claro,neb,smoothstep(.04,.56,fog));
@@ -385,8 +385,8 @@ function tex(unit,mip){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+u
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);return t;}
 function iniciarGL(){if(!gl)return;try{const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FSH));gl.linkProgram(pr);gl.useProgram(pr);
   const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);const l=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
-  for(const k of ['uFundo','uGotas','uNevoa','uSopro','uFan','uMapa','uRes','uT','uRel'])U[k]=gl.getUniformLocation(pr,k);
-  T.fundo=tex(0,true);T.gotas=tex(1);T.nevoa=tex(2);T.sopro=tex(3);T.fan=tex(4);['uFundo','uGotas','uNevoa','uSopro','uFan'].forEach((k,i)=>gl.uniform1i(U[k],i));glOk=true;}catch(e){glOk=false;console.warn(e);}}
+  for(const k of ['uFundo','uGotas','uNevoa','uSopro','uFan','uBorrado','uMapa','uRes','uT','uRel'])U[k]=gl.getUniformLocation(pr,k);
+  T.fundo=tex(0,true);T.gotas=tex(1);T.nevoa=tex(2);T.sopro=tex(3);T.fan=tex(4);T.borrado=tex(5);['uFundo','uGotas','uNevoa','uSopro','uFan','uBorrado'].forEach((k,i)=>gl.uniform1i(U[k],i));glOk=true;}catch(e){glOk=false;console.warn(e);}}
 function subir(unit,t,src,premult){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!!premult);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);}
 iniciarGL();
 
@@ -429,7 +429,7 @@ function pedirMovimento(){try{if(window.DeviceOrientationEvent&&typeof DeviceOri
 function sacudir(f){for(const g of gotas){if(g.dentro)continue;if(g.r>2&&Math.random()<.5+f*.4){g.mov=true;g.v=Math.max(g.v,40+f*120);}else if(Math.random()<.25*f)g.morta=true;}
   mx.globalCompositeOperation='destination-out';mx.globalAlpha=.25+.4*f;mx.fillRect(0,0,mc.width,mc.height);mx.globalAlpha=1;mx.globalCompositeOperation='source-over';
   for(let i=0;i<7;i++)setTimeout(pingo,i*25);vibrar([18,30,12]);$('anuncio').textContent='As gotas se soltaram.';if(!sens.dicaSac){sens.dicaSac=true;guia('As gotas se soltaram com o movimento.',3000);}}
-const mic={an:null,piso:.01,acima:0,abaixo:0,on:false,nivel:0,st:null,limPlano:.28,limRazao:.8,zeros:0};
+const mic={an:null,piso:.01,acima:0,abaixo:0,on:false,nivel:0,st:null,limPlano:.1,limRazao:.8,zeros:0};
 async function ligarMic(){if(mic.an)return;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!A.ctx){sens.micNegado=true;atualizarSensores();return;}
   try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     mic.st=st;montarMic();sens.mic=true;sens.micNegado=false;if(somLigado){somLigado=false;mudarSom(false);}if(!carregarPerfil())setTimeout(comecarTeste,1200);
@@ -443,8 +443,9 @@ function repararMic(){if(!mic.st||!mic.reparar)return;mic.reparar=false;mic.repa
   A.ctx.resume().catch(()=>{});montarMic();}
 function ligarMicDeNovo(){mic.st=null;navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(st=>{mic.st=st;montarMic();}).catch(()=>{});}
 function desligarMic(){if(mic.st)mic.st.getTracks().forEach(t=>t.stop());mic.an=null;mic.st=null;mic.on=false;sens.mic=false;sens.micNegado=true;$('dica').textContent='Segure o dedo e solte o ar · Arraste para limpar';atualizarSensores();}
-function periodicidade(x){let m=0;const n=x.length>>1;for(let i=0;i<n;i++)m+=x[i*2];m/=n;const d=mic.dec||(mic.dec=new Float32Array(n));for(let i=0;i<n;i++)d[i]=x[i*2]-m;
-  const sr=A.ctx.sampleRate/2,l0=Math.floor(sr/400),l1=Math.floor(sr/80);let melhor=0;for(let lag=l0;lag<l1;lag+=2){let c=0,e1=0,e2=0;for(let i=0;i+lag<n;i+=2){const p=d[i],q=d[i+lag];c+=p*q;e1+=p*p;e2+=q*q;}const r=c/Math.sqrt(e1*e2+1e-12);if(r>melhor)melhor=r;}return melhor;}
+function periodicidade(x){const n=x.length>>1;const d=mic.dec||(mic.dec=new Float32Array(n));let ant=x[0],m=0;for(let i=0;i<n;i++){const v=x[i*2]-ant;ant=x[i*2];d[i]=v;m+=v;}m/=n;for(let i=0;i<n;i++)d[i]-=m;
+  const sr=A.ctx.sampleRate/2,lmin=Math.floor(sr/400),l1=Math.floor(sr/80);let caiu=false,melhor=0;
+  for(let lag=2;lag<l1;lag+=2){let c=0,e1=0,e2=0;for(let i=0;i+lag<n;i+=2){const p=d[i],q=d[i+lag];c+=p*q;e1+=p*p;e2+=q*q;}const r=c/Math.sqrt(e1*e2+1e-12);if(!caiu){if(r<.2)caiu=true;continue;}if(lag>=lmin&&r>melhor)melhor=r;}return melhor;}
 function lerMic(){if(!mic.an)return false;const agora=performance.now(),dt=Math.min(.25,(agora-(mic.ult||agora))/1000);mic.ult=agora;
   mic.an.getFloatTimeDomainData(mic.td);let s=0;for(let i=0;i<mic.td.length;i++)s+=mic.td[i]*mic.td[i];const rms=Math.sqrt(s/mic.td.length);
   mic.an.getFloatFrequencyData(mic.fd);const bin=A.ctx.sampleRate/mic.an.fftSize;let eb=0,ea=0,sl=0,sp=0,nb=0;
@@ -453,7 +454,7 @@ function lerMic(){if(!mic.an)return false;const agora=performance.now(),dt=Math.
   if(mic.on&&agora-mic.t0>9000){mic.on=false;mic.piso=rms;mic.pausa=1.5;mic.acima=0;}
   const lim=Math.max(.015,mic.piso*5),forte=rms>lim;let per=1;if(forte)per=periodicidade(mic.td);
   const al=1-Math.exp(-dt/.15);if(forte){mic.sPl=(mic.sPl==null?plano:mic.sPl+(plano-mic.sPl)*al);mic.sRz=(mic.sRz==null?razao:mic.sRz+(razao-mic.sRz)*al);mic.sPe=(mic.sPe==null?per:mic.sPe+(per-mic.sPe)*al);}else{mic.sPl=mic.sRz=mic.sPe=null;}
-  const fol=mic.on?.8:1,pareceSopro=forte&&mic.sPl>mic.limPlano*fol&&mic.sRz>mic.limRazao*fol&&mic.sPe<(mic.on?.58:.5);
+  const fol=mic.on?.8:1,pareceSopro=forte&&mic.sPl>mic.limPlano*fol&&mic.sRz>mic.limRazao*fol&&mic.sPe<(mic.on?.55:.45);
   const taxa=rms<mic.piso?.2:(teste.ativo&&forte)?0:pareceSopro?(mic.on?.0008:.0015):.004;mic.piso+=(rms-mic.piso)*Math.min(1,taxa*k60);
   mic.rms=rms;mic.lim=lim;mic.razao=razao;mic.plano=plano;mic.per=per;mic.forte=forte;
   if(rms===0){mic.zeros+=dt;if(mic.zeros>1.2)mic.reparar=true;}else mic.zeros=0;
@@ -463,14 +464,14 @@ function lerMic(){if(!mic.an)return false;const agora=performance.now(),dt=Math.
   if(!mic.on&&mic.acima>.2){mic.on=true;mic.t0=agora;}if(mic.on&&mic.abaixo>.25)mic.on=false;mic.nivel=Math.min(1,rms/(lim*3));return mic.on;}
 /* Teste do sopro: aprende a assinatura do sopro desta pessoa neste celular */
 const teste={ativo:false,t:0,am:[],ini:0,dica:0};
-function carregarPerfil(){try{const v=JSON.parse(localStorage.getItem('janela.sopro')||'null');if(v&&v.plano&&v.razao){aplicarPerfil(v);return true;}}catch(e){}return false;}
-function aplicarPerfil(v){mic.perfil=true;mic.limPlano=Math.max(.22,Math.min(.32,v.plano*.6));mic.limRazao=Math.max(.4,Math.min(3,v.razao*.3));}
+function carregarPerfil(){try{const v=JSON.parse(localStorage.getItem('janela.sopro.v7')||'null');if(v&&v.plano&&v.razao){aplicarPerfil(v);return true;}}catch(e){}return false;}
+function aplicarPerfil(v){mic.perfil=true;mic.limPlano=Math.max(.06,Math.min(.22,v.plano*.5));mic.limRazao=Math.max(.4,Math.min(3,v.razao*.3));}
 function comecarTeste(){teste.ativo=true;teste.t=0;teste.am=[];teste.ini=performance.now();$('tsTxt').textContent='Sopre devagar perto da parte de baixo do celular, por uns 2 segundos.';$('tsProg').style.width='0';$('testeSopro').hidden=false;}
 function testar(rms,lim,forte,razao,plano,per,dt){$('tsNivel').style.width=Math.min(100,rms/Math.max(lim,.001)*20)+'%';
-  if(forte&&per<.5&&plano>.12&&razao>.15){teste.t+=dt;teste.am.push([razao,plano]);}
-  else if(forte&&per>=.5&&performance.now()-teste.dica>2500){teste.dica=performance.now();$('tsTxt').textContent='Isso parece voz ou música. Tente só soprar, sem falar.';}
+  if(forte&&per<.45&&plano>.04&&razao>.15){teste.t+=dt;teste.am.push([razao,plano]);}
+  else if(forte&&per>=.6&&performance.now()-teste.dica>2500){teste.dica=performance.now();$('tsTxt').textContent='Isso parece voz ou música. Tente só soprar, sem falar.';}
   $('tsProg').style.width=Math.min(100,teste.t/1.2*100)+'%';
-  if(teste.t>=1.2){const med=i=>{const v=teste.am.map(a=>a[i]).sort((a,b)=>a-b);return v[v.length>>1];};const pf={razao:med(0),plano:med(1)};aplicarPerfil(pf);try{localStorage.setItem('janela.sopro',JSON.stringify(pf));}catch(e){}
+  if(teste.t>=1.2){const med=i=>{const v=teste.am.map(a=>a[i]).sort((a,b)=>a-b);return v[v.length>>1];};const pf={razao:med(0),plano:med(1)};aplicarPerfil(pf);try{localStorage.setItem('janela.sopro.v7',JSON.stringify(pf));}catch(e){}
     teste.ativo=false;$('tsTxt').textContent='Pronto. Reconheci o seu sopro.';vibrar(20);setTimeout(()=>{$('testeSopro').hidden=true;guia('Agora sopre no vidro para revelar uma mensagem.',5000);},1600);atualizarSensores();}
   else if(performance.now()-teste.ini>20000){teste.ativo=false;$('testeSopro').hidden=true;guia('Usando o reconhecimento padrão. Você pode refazer o teste no painel de sensores.',5000);}}
 $('tsPular').onclick=()=>{teste.ativo=false;$('testeSopro').hidden=true;};
@@ -512,7 +513,7 @@ palco.addEventListener('pointerdown',e=>{if(!comecou)return;if(mic.reparar)repar
 palco.addEventListener('pointermove',e=>{const ex=extras.get(e.pointerId);if(ex){const [x,y]=pt(e);limpar(ex.x,ex.y,x,y);ex.x=x;ex.y=y;return;}if(!toque||e.pointerId!==toque.id)return;const [x,y]=pt(e);if(toque.modo==='guiar'){if(guiada)guiada.alvoX=x*S;return;}
   if(toque.modo==='talvez'&&Math.hypot(x-toque.x0,y-toque.y0)>10){toque.modo='limpar';toque.x=toque.x0;toque.y=toque.y0;}
   else if(toque.modo==='soprar'&&sopro&&sopro.t<1&&Math.hypot(x-toque.x0,y-toque.y0)>18){sopro=null;somSopro(false);$('anel').classList.remove('on');$('guia').classList.remove('on');toque.modo='limpar';toque.x=toque.x0;toque.y=toque.y0;}
-  if(toque.modo==='limpar'){limpar(toque.x,toque.y,x,y);const d=Math.hypot(x-toque.x,y-toque.y);limpo+=d;if(limpo>70){limpo=0;const gg=novaGota(x*S+rnd(-2,2),(y+11)*S,rnd(3.2,4.4),true);gg.v=4;}toque.x=x;toque.y=y;if(!usouLimpar){usouLimpar=true;dicaVista();}}});
+  if(toque.modo==='limpar'){limpar(toque.x,toque.y,x,y);const d=Math.hypot(x-toque.x,y-toque.y);limpo+=d;if(limpo>120){limpo=0;const gg=novaGota(x*S+rnd(-2,2),(y+11)*S,rnd(2.2,3),true);gg.v=4;}toque.x=x;toque.y=y;if(!usouLimpar){usouLimpar=true;dicaVista();}}});
 function fim(e){if(extras.has(e.pointerId)){extras.delete(e.pointerId);return;}if(!toque||e.pointerId!==toque.id)return;if(toque.modo==='talvez'&&performance.now()-toque.t<300){escolherGota(toque.x0,toque.y0);toque=null;return;}
   if(toque.modo==='soprar'&&sopro&&sopro.fonte==='toque'&&performance.now()-toque.t<520&&escolherGota(toque.x0,toque.y0)){sopro=null;somSopro(false);$('anel').classList.remove('on');toque=null;return;}if(toque.modo==='guiar'){toque=null;return;}if(sopro&&sopro.fonte==='toque')terminarSopro();toque=null;}
 for(const ev of ['pointerup','pointercancel'])palco.addEventListener(ev,fim);
@@ -575,6 +576,8 @@ if(!celular){$('portao').hidden=false;app.setAttribute('aria-hidden','true');app
 $('verPrevia').onclick=()=>{previa=true;document.body.classList.add('previa');$('portao').hidden=true;$('notaPrevia').hidden=false;app.removeAttribute('aria-hidden');app.inert=false;redimensionar();$('entrar').focus();};
 
 /* ---------- Ciclo ---------- */
+const bm=Object.assign(document.createElement('canvas'),{width:256,height:256}),bmx=bm.getContext('2d'),bz=Object.assign(document.createElement('canvas'),{width:64,height:64}),bzx=bz.getContext('2d');
+function desfocar(){bmx.imageSmoothingQuality='high';bzx.imageSmoothingQuality='high';bmx.drawImage(bg,0,0,256,256);bzx.drawImage(bm,0,0,64,64);}
 let glEscala=1,dimV=[.34,.742];const vista={yaw:0,pitch:0,ya:0,pa:0,h0:null,p0:null};
 function retVista(){const [vw,vh]=dimV,cx=.5+vista.yaw*(.5-vw/2),cy=(468-vista.pitch*150)/BH;return [cx-vw/2,Math.max(0,Math.min(1-vh,cy-vh/2)),vw,vh];}
 function redimensionar(){if(previa)ajustarPrevia();W=app.clientWidth;H=app.clientHeight;const dpr=Math.min(devicePixelRatio||1,2);glEscala=Math.min(dpr,Math.sqrt(1500000/(W*H)));
@@ -602,11 +605,11 @@ function quadro(now){raf=requestAnimationFrame(quadro);const t=(now-t0)/1000,dt=
   if(A.ctx&&somLigado&&t>proxPingo){proxPingo=t+rnd(.04,.22)/chuva;pingo();}
   if(A.ctx&&A.gChuva&&(vs.quadros%30===0)){A.gChuva.gain.setTargetAtTime(.05+.05*chuva,A.ctx.currentTime,1);}
   if(!glOk){vs.quadros++;return;}
-  cidadeDt+=dt;if(vs.quadros%2===0||!cidadePronta){desenharCidade(t,cidadeDt);cidadeDt=0;subir(0,T.fundo,bg,false);gl.generateMipmap(gl.TEXTURE_2D);cidadePronta=true;}desenharGotas();subir(1,T.gotas,gc,true);subir(2,T.nevoa,nc,false);subir(3,T.sopro,sc,false);if(fanUp){subir(4,T.fan,fc,false);fanUp=false;}
+  cidadeDt+=dt;if(vs.quadros%2===0||!cidadePronta){desenharCidade(t,cidadeDt);cidadeDt=0;subir(0,T.fundo,bg,false);gl.generateMipmap(gl.TEXTURE_2D);desfocar();subir(5,T.borrado,bz,false);cidadePronta=true;}desenharGotas();subir(1,T.gotas,gc,true);subir(2,T.nevoa,nc,false);subir(3,T.sopro,sc,false);if(fanUp){subir(4,T.fan,fc,false);fanUp=false;}
   const rv=retVista();gl.uniform4f(U.uMapa,rv[0],rv[1],rv[2],rv[3]);gl.uniform2f(U.uRes,glc.width,glc.height);gl.uniform1f(U.uT,t);gl.uniform1f(U.uRel,relampago);gl.drawArrays(gl.TRIANGLES,0,6);
   vs.ms=performance.now()-s0;vs.quadros++;
   if(calibrar&&vs.quadros%10===0){const f=x=>(x==null?'-':(+x).toFixed(3));$('calib').textContent=
-    'versão 6 · áudio '+(A.ctx?A.ctx.state:'-')+' '+(A.ctx?A.ctx.sampleRate:'')+'\n'+'MICROFONE '+(sens.mic?'ativo':'off')+'  sopro:'+(mic.on?'SIM':'não')+'  teste:'+(teste.ativo?'em curso':(mic.perfil?'feito':'padrão'))+'  faixa '+(mic.st&&mic.st.getAudioTracks()[0]?(mic.st.getAudioTracks()[0].readyState+(mic.st.getAudioTracks()[0].muted?' mudo':'')):'-')+'  reparos '+(mic.reparos||0)+'\n rms '+f(mic.rms)+'  limite '+f(mic.lim)+'  piso '+f(mic.piso)+'\n ruído(plano) '+f(mic.plano)+' > '+f(mic.limPlano)+'  grave/agudo '+(mic.razao==null?'-':(+mic.razao).toFixed(1))+' > '+f(mic.limRazao)+'\n ritmo(voz/música) '+f(mic.per)+' < 0.5'+
+    'versão 7 · áudio '+(A.ctx?A.ctx.state:'-')+' '+(A.ctx?A.ctx.sampleRate:'')+'\n'+'MICROFONE '+(sens.mic?'ativo':'off')+'  sopro:'+(mic.on?'SIM':'não')+'  teste:'+(teste.ativo?'em curso':(mic.perfil?'feito':'padrão'))+'  faixa '+(mic.st&&mic.st.getAudioTracks()[0]?(mic.st.getAudioTracks()[0].readyState+(mic.st.getAudioTracks()[0].muted?' mudo':'')):'-')+'  reparos '+(mic.reparos||0)+'\n rms '+f(mic.rms)+'  limite '+f(mic.lim)+'  piso '+f(mic.piso)+'\n ruído(plano) '+f(mic.plano)+' > '+f(mic.limPlano)+'  grave/agudo '+(mic.razao==null?'-':(+mic.razao).toFixed(1))+' > '+f(mic.limRazao)+'\n ritmo(voz/música) '+f(mic.per)+' < 0.45'+
     '\nINCLINAÇÃO '+(sens.ori?'ativa':'off')+'  g '+f(sens.g.x)+', '+f(sens.g.y)+'\n vista yaw '+f(vista.yaw)+'  pitch '+f(vista.pitch)+
     '\nMOVIMENTO '+(sens.mot?'ativo':'off')+'  aceleração '+f(sens.ultMag)+' (sacudir > 12.5)\nquadro '+vs.ms.toFixed(1)+' ms';}}
 addEventListener('resize',redimensionar);
