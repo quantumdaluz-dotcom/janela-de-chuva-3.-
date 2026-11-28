@@ -74,7 +74,7 @@ button{font:inherit;color:inherit}
 #lista .fechar,#sensores .fechar,.cartaoS .fechar{margin-top:12px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--borda);background:transparent;color:var(--tinta);font-weight:700;cursor:pointer}
 .seta{position:fixed;top:50%;left:max(10px,env(safe-area-inset-left,0px));transform:translateY(-50%);z-index:4;width:44px;height:64px;border-radius:999px;border:1px solid var(--borda);background:var(--vidro);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:grid;place-items:center;cursor:pointer;color:var(--tinta)}
 .seta.d{left:auto;right:max(10px,env(safe-area-inset-right,0px))}.seta svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.seta:focus-visible{outline:3px solid #F4D58D;outline-offset:2px}
-#calib{position:fixed;left:8px;bottom:64px;z-index:40;margin:0;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.72);color:#9BE8C2;font:11px/1.35 ui-monospace,Menlo,monospace;pointer-events:none;white-space:pre}
+#calib{position:fixed;left:8px;bottom:64px;z-index:6;margin:0;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.72);color:#9BE8C2;font:11px/1.35 ui-monospace,Menlo,monospace;pointer-events:none;white-space:pre}
 #ponto{position:fixed;left:0;top:0;width:76px;height:76px;margin:-38px 0 0 -38px;z-index:2;pointer-events:none;transition:opacity .8s,transform .8s}
 #ponto i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(255,236,170,.95) 0,rgba(255,200,110,.55) 22%,rgba(255,190,100,.18) 48%,rgba(255,190,100,0) 70%);animation:pulso 2.4s ease-in-out infinite}
 #ponto::after{content:"";position:absolute;inset:14px;border-radius:50%;border:1.5px dashed rgba(255,236,190,.85)}
@@ -570,7 +570,7 @@ function mostrarMusica(){const r=MUS.map((_,i)=>i).filter(i=>!mem.mus.includes(i
 $('mFechar').onclick=()=>{$('musica').hidden=true;setTimeout(()=>{if(!ponto)novoPonto();},1500);};
 
 /* ---------- Somente celular ---------- */
-const calibrar=/[?&]calibrar\b/.test(location.search);if(calibrar)$('calib').hidden=false;
+const calibrar=/[?&]calibrar\b/.test(location.search);
 const celular=matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<600;let previa=false;
 function ajustarPrevia(){document.body.style.setProperty('--esc',Math.min(1,(innerHeight-56)/844,(innerWidth-40)/390));}
 if(!celular){$('portao').hidden=false;app.setAttribute('aria-hidden','true');app.inert=true;setTimeout(()=>$('verPrevia').focus(),50);}
@@ -609,8 +609,8 @@ function quadro(now){raf=requestAnimationFrame(quadro);const t=(now-t0)/1000,dt=
   cidadeDt+=dt;if(vs.quadros%2===0||!cidadePronta){desenharCidade(t,cidadeDt);cidadeDt=0;subir(0,T.fundo,bg,false);gl.generateMipmap(gl.TEXTURE_2D);desfocar();subir(5,T.borrado,bz,false);cidadePronta=true;}desenharGotas();subir(1,T.gotas,gc,true);subir(2,T.nevoa,nc,false);subir(3,T.sopro,sc,false);if(fanUp){subir(4,T.fan,fc,false);fanUp=false;}
   const rv=retVista();gl.uniform4f(U.uMapa,rv[0],rv[1],rv[2],rv[3]);gl.uniform2f(U.uRes,glc.width,glc.height);gl.uniform1f(U.uT,t);gl.uniform1f(U.uRel,relampago);gl.drawArrays(gl.TRIANGLES,0,6);
   vs.ms=performance.now()-s0;vs.quadros++;
-  if(calibrar&&vs.quadros%10===0){const f=x=>(x==null?'-':(+x).toFixed(3));$('calib').textContent=
-    'versão 7 · áudio '+(A.ctx?A.ctx.state:'-')+' '+(A.ctx?A.ctx.sampleRate:'')+'\n'+'MICROFONE '+(sens.mic?'ativo':'off')+'  sopro:'+(mic.on?'SIM':'não')+'  teste:'+(teste.ativo?'em curso':(mic.perfil?'feito':'padrão'))+'  faixa '+(mic.st&&mic.st.getAudioTracks()[0]?(mic.st.getAudioTracks()[0].readyState+(mic.st.getAudioTracks()[0].muted?' mudo':'')):'-')+'  reparos '+(mic.reparos||0)+'\n rms '+f(mic.rms)+'  limite '+f(mic.lim)+'  piso '+f(mic.piso)+'\n ruído(plano) '+f(mic.plano)+' > '+f(mic.limPlano)+'  grave/agudo '+(mic.razao==null?'-':(+mic.razao).toFixed(1))+' > '+f(mic.limRazao)+'\n ritmo(voz/música) '+f(mic.per)+' < 0.45'+
+  if(calibrar&&comecou&&vs.quadros%10===0){$('calib').hidden=false;const f=x=>(x==null?'-':(+x).toFixed(3));$('calib').textContent=
+    'versão 9 · áudio '+(A.ctx?A.ctx.state:'-')+' '+(A.ctx?A.ctx.sampleRate:'')+'\n'+'MICROFONE '+(sens.mic?'ativo':'off')+'  sopro:'+(mic.on?'SIM':'não')+'  teste:'+(teste.ativo?'em curso':(mic.perfil?'feito':'padrão'))+'  faixa '+(mic.st&&mic.st.getAudioTracks()[0]?(mic.st.getAudioTracks()[0].readyState+(mic.st.getAudioTracks()[0].muted?' mudo':'')):'-')+'  reparos '+(mic.reparos||0)+'\n rms '+f(mic.rms)+'  limite '+f(mic.lim)+'  piso '+f(mic.piso)+'\n ruído(plano) '+f(mic.plano)+' > '+f(mic.limPlano)+'  grave/agudo '+(mic.razao==null?'-':(+mic.razao).toFixed(1))+' > '+f(mic.limRazao)+'\n ritmo(voz/música) '+f(mic.per)+' < 0.45'+
     '\nINCLINAÇÃO '+(sens.ori?'ativa':'off')+'  g '+f(sens.g.x)+', '+f(sens.g.y)+'\n vista yaw '+f(vista.yaw)+'  pitch '+f(vista.pitch)+
     '\nMOVIMENTO '+(sens.mot?'ativo':'off')+'  aceleração '+f(sens.ultMag)+' (sacudir > 12.5)\nquadro '+vs.ms.toFixed(1)+' ms';}}
 addEventListener('resize',redimensionar);
