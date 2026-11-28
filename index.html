@@ -327,7 +327,7 @@ void main(){vec4 g=texture2D(uGotas,v);float a=g.a;vec2 n=vec2(0.);float h=0.;if
  vec3 borG=texture2D(uFundo,m(v-n*vec2(.05,.03)),3.5).rgb;bor=mix(bor,borG*1.05,a*.5);
  vec3 neb=bor*.62+vec3(.13,.145,.17)+bor*bor*.35+sop*vec3(.06,.065,.07);
  neb+=(hash(floor(v*uRes*.5))-.5)*.025;
- vec3 c=mix(claro,neb,smoothstep(.04,.72,fog));
+ vec3 c=mix(claro,neb,smoothstep(.04,.56,fog));
  vec3 gF=mix(gota,borG*.9+vec3(.05,.055,.065),fog*.55);c=mix(c,gF+esp*(1.-fog*.4),a*(1.-fog*.3));
  c+=uRel*vec3(.10,.11,.15)*(1.-v.y);
  float vg=length((v-.5)*vec2(1.,.8));c*=1.12-.34*vg*vg;
@@ -360,12 +360,13 @@ function trovao(){vibrar([40,40,80,60,160]);if(!A.ctx||!somLigado)return;const c
 function sino(){if(!A.ctx||!somLigado||A.ctx.state!=='running')return;const c=A.ctx,t=c.currentTime;[392,587.33,783.99].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),ti=t+i*.18;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,ti);g.gain.exponentialRampToValueAtTime(.045,ti+.03);g.gain.exponentialRampToValueAtTime(.0001,ti+2.4);o.connect(g).connect(A.mestre);o.start(ti);o.stop(ti+2.5);});}
 function somSopro(on){if(!A.ctx)return;A.gSopro.gain.setTargetAtTime(on&&somLigado?.11:0,A.ctx.currentTime,on?.25:.18);}
 $('som').setAttribute('aria-pressed',String(somLigado));$('som').setAttribute('aria-label',somLigado?'Desligar som':'Ligar som');
-$('som').onclick=()=>{somLigado=!somLigado;try{localStorage.setItem('janela.som',somLigado?'1':'0');}catch(e){}$('som').setAttribute('aria-pressed',String(somLigado));$('som').setAttribute('aria-label',somLigado?'Desligar som':'Ligar som');
-  if(A.ctx)A.mestre.gain.setTargetAtTime(somLigado?1:0,A.ctx.currentTime,.1);else if(somLigado)iniciarSom();};
+function mudarSom(salvar){$('som').setAttribute('aria-pressed',String(somLigado));$('som').setAttribute('aria-label',somLigado?'Desligar som':'Ligar som');if(salvar){try{localStorage.setItem('janela.som',somLigado?'1':'0');}catch(e){}}
+  if(A.ctx)A.mestre.gain.setTargetAtTime(somLigado?1:0,A.ctx.currentTime,.1);else if(somLigado)iniciarSom();}
+$('som').onclick=()=>{somLigado=!somLigado;mudarSom(true);if(somLigado&&sens.mic){mic.piso=Math.max(mic.piso,.02);guia('Com o som ligado, use fones de ouvido para o sopro funcionar.',5000);}};
 
 /* ---------- Sensores ---------- */
 const sens={g:{x:0,y:1},ga:{x:0,y:1},ori:false,mot:false,mic:false,micNegado:false,vib:'vibrate' in navigator,tela:false,pedido:0,ultSac:0,planoT:0,dicaPlano:false,dicaSac:false};
-function vibrar(pd){if(!somLigado||!sens.vib)return;try{navigator.vibrate(pd);}catch(e){}}
+function vibrar(pd){if(!sens.vib)return;try{navigator.vibrate(pd);}catch(e){}}
 function aoOrientar(e){if(e.beta==null||e.gamma==null)return;const ang=(screen.orientation&&screen.orientation.angle)||0;if(ang)return;
   const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;sens.ga.x=Math.sin(g)*Math.cos(b);sens.ga.y=Math.sin(b);if(!sens.ori){sens.ori=true;atualizarSensores();$('olharE').hidden=$('olharD').hidden=true;}
   if(e.alpha==null)return;const al=e.alpha*Math.PI/180,sg=Math.sin(g),cg=Math.cos(g),sb=Math.sin(b),cb=Math.cos(b);
@@ -384,8 +385,8 @@ function sacudir(f){for(const g of gotas){if(g.dentro)continue;if(g.r>2&&Math.ra
 const mic={an:null,piso:.01,acima:0,abaixo:0,on:false,nivel:0,st:null};
 async function ligarMic(){if(mic.an)return;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!A.ctx){sens.micNegado=true;atualizarSensores();return;}
   try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    mic.st=st;montarMic();sens.mic=true;sens.micNegado=false;
-    guia('Sopre devagar perto da parte de baixo do celular, como quem embaça um vidro.',6000);$('dica').textContent='Sopre na tela · Arraste para limpar · Incline o celular';}
+    mic.st=st;montarMic();sens.mic=true;sens.micNegado=false;if(somLigado){somLigado=false;mudarSom(false);}
+    guia('Som da chuva desligado para o microfone ouvir só o seu sopro. Com fones de ouvido, você pode ligar.',6500);setTimeout(()=>{if(!sopro)guia('Sopre devagar perto da parte de baixo do celular, como quem embaça um vidro.',6000);},7000);$('dica').textContent='Sopre na tela · Arraste para limpar · Incline o celular';}
   catch(e){sens.micNegado=true;}atualizarSensores();}
 function montarMic(){if(!mic.st)return;try{if(mic.fonte)mic.fonte.disconnect();}catch(e){}
   const an=A.ctx.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.3;mic.fonte=A.ctx.createMediaStreamSource(mic.st);mic.fonte.connect(an);
@@ -397,9 +398,9 @@ function ligarMicDeNovo(){mic.st=null;navigator.mediaDevices.getUserMedia({audio
 function desligarMic(){if(mic.st)mic.st.getTracks().forEach(t=>t.stop());mic.an=null;mic.st=null;mic.on=false;sens.mic=false;sens.micNegado=true;$('dica').textContent='Segure o dedo e solte o ar · Arraste para limpar';atualizarSensores();}
 function lerMic(dt){if(!mic.an)return false;mic.an.getFloatTimeDomainData(mic.td);let s=0;for(let i=0;i<mic.td.length;i++)s+=mic.td[i]*mic.td[i];const rms=Math.sqrt(s/mic.td.length);
   mic.an.getByteFrequencyData(mic.fq);const bin=A.ctx.sampleRate/mic.an.fftSize,cb=Math.max(2,Math.round(700/bin)),ca=Math.round(4000/bin);let lb=0,la=0;for(let i=1;i<cb;i++)lb+=mic.fq[i];for(let i=cb;i<ca;i++)la+=mic.fq[i];lb/=cb-1;la/=Math.max(1,ca-cb);
-  if(!mic.on)mic.piso+=(rms-mic.piso)*(rms<mic.piso?.2:.004);const lim=Math.max(.02,mic.piso*4),sopra=rms>lim&&lb>=la*.8&&lb>55;
+  mic.piso+=(rms-mic.piso)*(mic.on?.0015:(rms<mic.piso?.2:.004));if(mic.on&&performance.now()-mic.t0>9000){mic.on=false;mic.piso=rms;mic.pausa=1.5;mic.acima=0;}if(mic.pausa>0){mic.pausa-=dt;return false;}const lim=Math.max(.02,mic.piso*4),sopra=rms>lim&&lb>=la*.8&&lb>55;
   mic.rms=rms;mic.lim=lim;mic.lb=lb;mic.la=la;if(rms===0){mic.zeros+=dt;if(mic.zeros>1.2)mic.reparar=true;}else mic.zeros=0;
-  if(sopra){mic.acima+=dt;mic.abaixo=0;}else{mic.abaixo+=dt;mic.acima=0;}if(!mic.on&&mic.acima>.08)mic.on=true;if(mic.on&&mic.abaixo>.3)mic.on=false;mic.nivel=Math.min(1,rms/(lim*3));return mic.on;}
+  if(sopra){mic.acima+=dt;mic.abaixo=0;}else{mic.abaixo+=dt;mic.acima=0;}if(!mic.on&&mic.acima>.08){mic.on=true;mic.t0=performance.now();}if(mic.on&&mic.abaixo>.3)mic.on=false;mic.nivel=Math.min(1,rms/(lim*3));return mic.on;}
 let trava=null;async function manterTela(){try{if('wakeLock' in navigator&&!document.hidden&&!trava){trava=await navigator.wakeLock.request('screen');sens.tela=true;trava.addEventListener('release',()=>{trava=null;sens.tela=false;atualizarSensores();});}}catch(e){sens.tela=false;}atualizarSensores();}
 function atualizarSensores(){const ul=$('listaSens');if(!ul)return;ul.textContent='';const esperou=sens.pedido&&performance.now()-sens.pedido>1500;
   const itens=[['Inclinação e giro (giroscópio)','Gire o celular para olhar a rua e o prédio da frente. A chuva escorre com a gravidade.',sens.ori?'ativo':esperou?'indisponível':'aguardando',sens.ori],
@@ -500,7 +501,7 @@ function quadro(now){raf=requestAnimationFrame(quadro);const t=(now-t0)/1000,dt=
   const rv=retVista();gl.uniform4f(U.uMapa,rv[0],rv[1],rv[2],rv[3]);gl.uniform2f(U.uRes,glc.width,glc.height);gl.uniform1f(U.uT,t);gl.uniform1f(U.uRel,relampago);gl.drawArrays(gl.TRIANGLES,0,6);
   vs.ms=performance.now()-s0;vs.quadros++;
   if(calibrar&&vs.quadros%10===0){const f=x=>(x==null?'-':(+x).toFixed(3));$('calib').textContent=
-    'versão 4 · áudio '+(A.ctx?A.ctx.state:'-')+' '+(A.ctx?A.ctx.sampleRate:'')+'\n'+'MICROFONE '+(sens.mic?'ativo':'off')+'  sopro:'+(mic.on?'SIM':'não')+'  faixa '+(mic.st&&mic.st.getAudioTracks()[0]?(mic.st.getAudioTracks()[0].readyState+(mic.st.getAudioTracks()[0].muted?' mudo':'')):'-')+'  reparos '+(mic.reparos||0)+'\n rms '+f(mic.rms)+'  limite '+f(mic.lim)+'  piso '+f(mic.piso)+'\n grave '+f(mic.lb)+'  agudo '+f(mic.la)+
+    'versão 5 · áudio '+(A.ctx?A.ctx.state:'-')+' '+(A.ctx?A.ctx.sampleRate:'')+'\n'+'MICROFONE '+(sens.mic?'ativo':'off')+'  sopro:'+(mic.on?'SIM':'não')+'  faixa '+(mic.st&&mic.st.getAudioTracks()[0]?(mic.st.getAudioTracks()[0].readyState+(mic.st.getAudioTracks()[0].muted?' mudo':'')):'-')+'  reparos '+(mic.reparos||0)+'\n rms '+f(mic.rms)+'  limite '+f(mic.lim)+'  piso '+f(mic.piso)+'\n grave '+f(mic.lb)+'  agudo '+f(mic.la)+
     '\nINCLINAÇÃO '+(sens.ori?'ativa':'off')+'  g '+f(sens.g.x)+', '+f(sens.g.y)+'\n vista yaw '+f(vista.yaw)+'  pitch '+f(vista.pitch)+
     '\nMOVIMENTO '+(sens.mot?'ativo':'off')+'  aceleração '+f(sens.ultMag)+' (sacudir > 12.5)\nquadro '+vs.ms.toFixed(1)+' ms';}}
 addEventListener('resize',redimensionar);
