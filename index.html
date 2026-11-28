@@ -383,14 +383,14 @@ function sacudir(f){for(const g of gotas){if(g.dentro)continue;if(g.r>2&&Math.ra
   for(let i=0;i<7;i++)setTimeout(pingo,i*25);vibrar([18,30,12]);$('anuncio').textContent='As gotas se soltaram.';if(!sens.dicaSac){sens.dicaSac=true;guia('As gotas se soltaram com o movimento.',3000);}}
 const mic={an:null,piso:.01,acima:0,abaixo:0,on:false,nivel:0,st:null};
 async function ligarMic(){if(mic.an)return;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!A.ctx){sens.micNegado=true;atualizarSensores();return;}
-  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
-    const an=A.ctx.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.3;A.ctx.createMediaStreamSource(st).connect(an);mic.an=an;mic.st=st;mic.td=new Float32Array(an.fftSize);mic.fq=new Uint8Array(an.frequencyBinCount);sens.mic=true;sens.micNegado=false;
-    guia('Sopre na tela, devagar, como quem embaça um vidro.',5200);$('dica').textContent='Sopre na tela · Arraste para limpar · Incline o celular';}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const an=A.ctx.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.3;A.ctx.createMediaStreamSource(st).connect(an);const mudo=A.ctx.createGain();mudo.gain.value=0;an.connect(mudo).connect(A.ctx.destination);A.ctx.resume().catch(()=>{});mic.an=an;mic.st=st;mic.td=new Float32Array(an.fftSize);mic.fq=new Uint8Array(an.frequencyBinCount);sens.mic=true;sens.micNegado=false;
+    guia('Sopre devagar perto da parte de baixo do celular, como quem embaça um vidro.',6000);$('dica').textContent='Sopre na tela · Arraste para limpar · Incline o celular';}
   catch(e){sens.micNegado=true;}atualizarSensores();}
 function desligarMic(){if(mic.st)mic.st.getTracks().forEach(t=>t.stop());mic.an=null;mic.st=null;mic.on=false;sens.mic=false;sens.micNegado=true;$('dica').textContent='Segure o dedo e solte o ar · Arraste para limpar';atualizarSensores();}
 function lerMic(dt){if(!mic.an)return false;mic.an.getFloatTimeDomainData(mic.td);let s=0;for(let i=0;i<mic.td.length;i++)s+=mic.td[i]*mic.td[i];const rms=Math.sqrt(s/mic.td.length);
   mic.an.getByteFrequencyData(mic.fq);const bin=A.ctx.sampleRate/mic.an.fftSize,cb=Math.max(2,Math.round(700/bin)),ca=Math.round(4000/bin);let lb=0,la=0;for(let i=1;i<cb;i++)lb+=mic.fq[i];for(let i=cb;i<ca;i++)la+=mic.fq[i];lb/=cb-1;la/=Math.max(1,ca-cb);
-  if(!mic.on)mic.piso+=(rms-mic.piso)*(rms<mic.piso?.2:.004);const lim=Math.max(.03,mic.piso*3.2),sopra=rms>lim&&lb>la*1.1&&lb>80;
+  if(!mic.on)mic.piso+=(rms-mic.piso)*(rms<mic.piso?.2:.004);const lim=Math.max(.02,mic.piso*4),sopra=rms>lim&&lb>=la*.8&&lb>55;
   mic.rms=rms;mic.lim=lim;mic.lb=lb;mic.la=la;
   if(sopra){mic.acima+=dt;mic.abaixo=0;}else{mic.abaixo+=dt;mic.acima=0;}if(!mic.on&&mic.acima>.08)mic.on=true;if(mic.on&&mic.abaixo>.3)mic.on=false;mic.nivel=Math.min(1,rms/(lim*3));return mic.on;}
 let trava=null;async function manterTela(){try{if('wakeLock' in navigator&&!document.hidden&&!trava){trava=await navigator.wakeLock.request('screen');sens.tela=true;trava.addEventListener('release',()=>{trava=null;sens.tela=false;atualizarSensores();});}}catch(e){sens.tela=false;}atualizarSensores();}
